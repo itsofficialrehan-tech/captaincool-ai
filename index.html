@@ -1,0 +1,2923 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CaptainCool AI — IPL War Room</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
+        rel="stylesheet" />
+    <style>
+        /* ═══════════════════════════════════════════════
+       DESIGN TOKENS — WAR ROOM PALETTE
+    ═══════════════════════════════════════════════ */
+        :root {
+            --void: #04060C;
+            --surface-0: #080D18;
+            --surface-1: #0C1220;
+            --surface-2: #111928;
+            --surface-3: rgba(255, 255, 255, 0.04);
+            --border: rgba(255, 255, 255, 0.06);
+            --border-bright: rgba(255, 255, 255, 0.12);
+            --ink: #F0F4FF;
+            --ink-dim: rgba(240, 244, 255, 0.45);
+            --ink-ghost: rgba(240, 244, 255, 0.2);
+            --gold: #F5A623;
+            --gold-glow: rgba(245, 166, 35, 0.2);
+            --teal: #00D4AA;
+            --teal-glow: rgba(0, 212, 170, 0.15);
+            --red: #FF3D57;
+            --red-glow: rgba(255, 61, 87, 0.15);
+            --blue: #4D9EFF;
+            --blue-glow: rgba(77, 158, 255, 0.15);
+            --purple: #A855F7;
+            --purple-glow: rgba(168, 85, 247, 0.15);
+            --r: 16px;
+            --r-sm: 10px;
+            --r-lg: 20px;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--void);
+            color: var(--ink);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* ── CINEMATIC BACKGROUND ── */
+        .bg-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bg-stadium {
+            background:
+                radial-gradient(ellipse 140% 80% at 50% 120%, rgba(0, 212, 170, 0.04) 0%, transparent 60%),
+                radial-gradient(ellipse 100% 60% at 80% -10%, rgba(77, 158, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(ellipse 80% 50% at -10% 40%, rgba(245, 166, 35, 0.04) 0%, transparent 50%);
+        }
+
+        .bg-grid {
+            background-image:
+                linear-gradient(rgba(0, 212, 170, 0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 212, 170, 0.025) 1px, transparent 1px);
+            background-size: 48px 48px;
+            mask-image: radial-gradient(ellipse 100% 100% at 50% 50%, black 30%, transparent 80%);
+        }
+
+        /* ── PARTICLE CANVAS ── */
+        #particles {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.6;
+        }
+
+        /* ── SCROLLBAR ── */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--surface-0);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--teal);
+            border-radius: 2px;
+        }
+
+        /* ── LOADING SCREEN ── */
+        #loading-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: var(--void);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 32px;
+            transition: opacity 0.8s ease, visibility 0.8s ease;
+        }
+
+        #loading-screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .loading-logo {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(52px, 10vw, 96px);
+            letter-spacing: 0.08em;
+            background: linear-gradient(135deg, var(--gold) 0%, var(--teal) 60%, var(--blue) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+
+        .loading-bar-track {
+            width: 280px;
+            height: 2px;
+            background: var(--surface-2);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .loading-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--teal), var(--gold));
+            border-radius: 2px;
+            width: 0%;
+            animation: load-bar 1.8s ease forwards;
+        }
+
+        @keyframes load-bar {
+            to {
+                width: 100%;
+            }
+        }
+
+        .loading-status {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--teal);
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+            50% {
+                opacity: 0;
+            }
+        }
+
+        /* ── NAV ── */
+        .nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 clamp(16px, 3vw, 48px);
+            height: 64px;
+            background: rgba(4, 6, 12, 0.85);
+            backdrop-filter: blur(24px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .nav-logo {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 26px;
+            letter-spacing: 0.1em;
+            background: linear-gradient(135deg, var(--gold), var(--teal));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--teal);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+        }
+
+        .live-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--teal);
+            border-radius: 50%;
+            animation: ping 1.5s ease-in-out infinite;
+        }
+
+        @keyframes ping {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(1.4);
+            }
+        }
+
+        .nav-mode-selector {
+            display: flex;
+            gap: 4px;
+        }
+
+        .mode-btn {
+            padding: 4px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--ink-dim);
+            font-size: 11px;
+            font-family: 'DM Sans', sans-serif;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mode-btn.active,
+        .mode-btn:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+            background: var(--gold-glow);
+        }
+
+        /* ── MAIN LAYOUT ── */
+        .app-shell {
+            position: relative;
+            z-index: 1;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 0 clamp(12px, 2vw, 32px);
+        }
+
+        /* ── HERO ── */
+        .hero {
+            padding: clamp(40px, 7vw, 80px) 0 clamp(24px, 4vw, 40px);
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 32px;
+            align-items: end;
+        }
+
+        .hero-eyebrow {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--teal);
+            letter-spacing: 0.25em;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .hero-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(48px, 8vw, 96px);
+            line-height: 0.95;
+            letter-spacing: 0.04em;
+        }
+
+        .hero-title .word-1 {
+            color: var(--ink);
+        }
+
+        .hero-title .word-2 {
+            background: linear-gradient(135deg, var(--gold) 0%, #FF8C42 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-title .word-3 {
+            background: linear-gradient(135deg, var(--teal), var(--blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-sub {
+            margin-top: 16px;
+            font-size: 15px;
+            color: var(--ink-dim);
+            max-width: 480px;
+        }
+
+        .hero-stats {
+            display: flex;
+            gap: 24px;
+            margin-top: 28px;
+        }
+
+        .hero-stat {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .hero-stat-num {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 28px;
+            color: var(--gold);
+            letter-spacing: 0.05em;
+        }
+
+        .hero-stat-label {
+            font-size: 10px;
+            color: var(--ink-ghost);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+        }
+
+        .hero-right {
+            text-align: right;
+        }
+
+        /* ── CAPTAIN MODE SELECTOR ── */
+        .captain-modes {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 32px;
+        }
+
+        .captain-card {
+            flex: 1;
+            min-width: 120px;
+            padding: 14px 16px;
+            border-radius: var(--r);
+            border: 1px solid var(--border);
+            background: var(--surface-1);
+            cursor: pointer;
+            transition: all 0.25s;
+            text-align: center;
+        }
+
+        .captain-card:hover {
+            border-color: var(--border-bright);
+            transform: translateY(-2px);
+        }
+
+        .captain-card.selected {
+            border-color: var(--gold);
+            background: var(--gold-glow);
+            box-shadow: 0 0 20px var(--gold-glow);
+        }
+
+        .captain-card .cap-icon {
+            font-size: 24px;
+            margin-bottom: 4px;
+        }
+
+        .captain-card .cap-name {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 14px;
+            letter-spacing: 0.08em;
+            color: var(--ink);
+        }
+
+        .captain-card .cap-style {
+            font-size: 10px;
+            color: var(--ink-ghost);
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+        }
+
+        /* ── MATCH STATE PANEL ── */
+        .match-panel {
+            background: var(--surface-1);
+            border: 1px solid var(--border);
+            border-radius: var(--r-lg);
+            padding: 24px;
+            margin-bottom: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .match-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--teal), var(--gold), transparent);
+        }
+
+        .match-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .panel-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--teal);
+        }
+
+        .match-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+        }
+
+        .match-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .match-field label {
+            font-size: 10px;
+            color: var(--ink-ghost);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+        }
+
+        .match-field input,
+        .match-field select {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: var(--r-sm);
+            color: var(--ink);
+            font-size: 13px;
+            font-family: 'DM Sans', sans-serif;
+            padding: 8px 12px;
+            outline: none;
+            transition: border-color 0.2s;
+            width: 100%;
+        }
+
+        .match-field input:focus,
+        .match-field select:focus {
+            border-color: var(--teal);
+        }
+
+        .match-field select option {
+            background: var(--surface-2);
+        }
+
+        /* ── SCOREBOARD ── */
+        .scoreboard {
+            background: var(--surface-1);
+            border: 1px solid var(--border);
+            border-radius: var(--r-lg);
+            padding: 20px 24px;
+            margin-bottom: 16px;
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .score-team {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .score-team-name {
+            font-size: 11px;
+            color: var(--ink-ghost);
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+        }
+
+        .score-runs {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 40px;
+            line-height: 1;
+            letter-spacing: 0.04em;
+            color: var(--ink);
+        }
+
+        .score-detail {
+            font-size: 13px;
+            color: var(--ink-dim);
+        }
+
+        .score-vs {
+            text-align: center;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 18px;
+            color: var(--ink-ghost);
+            letter-spacing: 0.2em;
+        }
+
+        .rrr-display {
+            text-align: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--gold);
+            margin-top: 4px;
+        }
+
+        .score-right {
+            text-align: right;
+        }
+
+        /* ── CTA BUTTON ── */
+        .analyze-btn {
+            width: 100%;
+            padding: 18px 32px;
+            border-radius: var(--r);
+            border: none;
+            cursor: pointer;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 20px;
+            letter-spacing: 0.15em;
+            color: var(--void);
+            background: linear-gradient(135deg, var(--gold) 0%, #FF8C42 50%, var(--teal) 100%);
+            background-size: 200% 200%;
+            animation: gradient-shift 4s ease infinite;
+            transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+            box-shadow: 0 4px 32px rgba(245, 166, 35, 0.25);
+            margin-bottom: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .analyze-btn::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.15), transparent);
+            pointer-events: none;
+        }
+
+        .analyze-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 40px rgba(245, 166, 35, 0.4);
+        }
+
+        .analyze-btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        @keyframes gradient-shift {
+
+            0%,
+            100% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+        }
+
+        /* ── WAR ROOM GRID ── */
+        .war-room {
+            display: grid;
+            grid-template-columns: 1fr 360px;
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        @media (max-width: 1100px) {
+            .war-room {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ── DEBATE FEED ── */
+        .debate-panel {
+            background: var(--surface-1);
+            border: 1px solid var(--border);
+            border-radius: var(--r-lg);
+            display: flex;
+            flex-direction: column;
+            min-height: 600px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .debate-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--teal), var(--blue), var(--purple));
+        }
+
+        .debate-header {
+            padding: 18px 24px 14px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .debate-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 18px;
+            letter-spacing: 0.08em;
+            color: var(--ink);
+        }
+
+        .agent-pills {
+            display: flex;
+            gap: 6px;
+        }
+
+        .agent-pill {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            opacity: 0.3;
+            transition: opacity 0.3s, transform 0.3s;
+        }
+
+        .agent-pill.active {
+            opacity: 1;
+            transform: scale(1.3);
+            animation: ping 1s ease infinite;
+        }
+
+        .pill-strategist {
+            background: var(--gold);
+        }
+
+        .pill-stats {
+            background: var(--blue);
+        }
+
+        .pill-devil {
+            background: var(--red);
+        }
+
+        .pill-revision {
+            background: var(--purple);
+        }
+
+        .pill-commentator {
+            background: var(--teal);
+        }
+
+        .pill-oracle {
+            background: #fff;
+        }
+
+        .debate-feed {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-height: 0;
+        }
+
+        .debate-empty {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            color: var(--ink-ghost);
+            text-align: center;
+        }
+
+        .debate-empty-icon {
+            font-size: 48px;
+            opacity: 0.3;
+        }
+
+        .debate-empty-text {
+            font-size: 13px;
+        }
+
+        /* ── AGENT MESSAGES ── */
+        .msg-wrap {
+            animation: msg-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        @keyframes msg-in {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .msg-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .msg-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+
+        .msg-agent-name {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+        }
+
+        .msg-stage-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 9px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: var(--surface-3);
+            color: var(--ink-ghost);
+            border: 1px solid var(--border);
+        }
+
+        .msg-body {
+            padding: 14px 16px;
+            border-radius: 12px;
+            font-size: 13.5px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-break: break-word;
+            border: 1px solid transparent;
+        }
+
+        /* Per-agent styles */
+        .msg-strategist .msg-avatar {
+            background: var(--gold-glow);
+            border: 1px solid var(--gold);
+        }
+
+        .msg-strategist .msg-agent-name {
+            color: var(--gold);
+        }
+
+        .msg-strategist .msg-body {
+            background: rgba(245, 166, 35, 0.05);
+            border-color: rgba(245, 166, 35, 0.12);
+        }
+
+        .msg-strategist_revision .msg-avatar {
+            background: var(--purple-glow);
+            border: 1px solid var(--purple);
+        }
+
+        .msg-strategist_revision .msg-agent-name {
+            color: var(--purple);
+        }
+
+        .msg-strategist_revision .msg-body {
+            background: rgba(168, 85, 247, 0.05);
+            border-color: rgba(168, 85, 247, 0.12);
+        }
+
+        .msg-stats_analyst .msg-avatar {
+            background: var(--blue-glow);
+            border: 1px solid var(--blue);
+        }
+
+        .msg-stats_analyst .msg-agent-name {
+            color: var(--blue);
+        }
+
+        .msg-stats_analyst .msg-body {
+            background: rgba(77, 158, 255, 0.05);
+            border-color: rgba(77, 158, 255, 0.12);
+        }
+
+        .msg-devils_advocate .msg-avatar {
+            background: var(--red-glow);
+            border: 1px solid var(--red);
+        }
+
+        .msg-devils_advocate .msg-agent-name {
+            color: var(--red);
+        }
+
+        .msg-devils_advocate .msg-body {
+            background: rgba(255, 61, 87, 0.05);
+            border-color: rgba(255, 61, 87, 0.12);
+        }
+
+        .msg-commentator .msg-avatar {
+            background: var(--teal-glow);
+            border: 1px solid var(--teal);
+        }
+
+        .msg-commentator .msg-agent-name {
+            color: var(--teal);
+        }
+
+        .msg-commentator .msg-body {
+            background: rgba(0, 212, 170, 0.05);
+            border-color: rgba(0, 212, 170, 0.12);
+        }
+
+        .msg-oracle .msg-avatar {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .msg-oracle .msg-agent-name {
+            color: var(--ink);
+        }
+
+        .msg-system {
+            text-align: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--teal);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            padding: 4px 0;
+        }
+
+        .msg-tool_call {
+            padding: 8px 14px;
+            border-radius: 8px;
+            background: rgba(77, 158, 255, 0.06);
+            border: 1px solid rgba(77, 158, 255, 0.15);
+            border-left: 3px solid var(--blue);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--blue);
+        }
+
+        .msg-tool_result {
+            padding: 8px 14px;
+            border-radius: 8px;
+            background: rgba(0, 212, 170, 0.04);
+            border: 1px solid rgba(0, 212, 170, 0.1);
+            border-left: 3px solid var(--teal);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--ink-dim);
+            max-height: 120px;
+            overflow-y: auto;
+            white-space: pre;
+        }
+
+        /* Typing indicator */
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: var(--surface-2);
+            width: fit-content;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--teal);
+            animation: typing-bounce 1.2s ease-in-out infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing-bounce {
+
+            0%,
+            60%,
+            100% {
+                transform: translateY(0);
+                opacity: 0.4;
+            }
+
+            30% {
+                transform: translateY(-6px);
+                opacity: 1;
+            }
+        }
+
+        /* ── SIDE PANEL ── */
+        .side-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        /* ── STAGE TRACKER ── */
+        .stage-tracker {
+            background: var(--surface-1);
+            border: 1px solid var(--border);
+            border-radius: var(--r-lg);
+            padding: 20px;
+        }
+
+        .stage-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+            transition: all 0.3s;
+        }
+
+        .stage-item:last-child {
+            border-bottom: none;
+        }
+
+        .stage-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            flex-shrink: 0;
+            transition: all 0.3s;
+        }
+
+        .stage-item.active .stage-icon {
+            border-color: var(--teal);
+            background: var(--teal-glow);
+            animation: pulse-glow 1.5s ease infinite;
+        }
+
+        .stage-item.done .stage-icon {
+            border-color: var(--gold);
+            background: var(--gold-glow);
+        }
+
+        @keyframes pulse-glow {
+
+            0%,
+            100% {
+                box-shadow: 0 0 0 0 rgba(0, 212, 170, 0.3);
+            }
+
+            50% {
+                box-shadow: 0 0 0 6px rgba(0, 212, 170, 0);
+            }
+        }
+
+        .stage-info {
+            flex: 1;
+        }
+
+        .stage-name {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ink-dim);
+            transition: color 0.3s;
+        }
+
+        .stage-item.active .stage-name {
+            color: var(--teal);
+        }
+
+        .stage-item.done .stage-name {
+            color: var(--ink);
+        }
+
+        .stage-desc {
+            font-size: 10px;
+            color: var(--ink-ghost);
+        }
+
+        .stage-status {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 9px;
+            color: var(--ink-ghost);
+            text-transform: uppercase;
+        }
+
+        .stage-item.active .stage-status {
+            color: var(--teal);
+        }
+
+        .stage-item.done .stage-status {
+            color: var(--gold);
+        }
+
+        /* ── WIN PROBABILITY ── */
+        .win-prob-card {
+            background: var(--surface-1);
+            border: 1px solid var(--border);
+            border-radius: var(--r-lg);
+            padding: 20px;
+        }
+
+        .win-prob-ring {
+            position: relative;
+            width: 120px;
+            height: 120px;
+            margin: 16px auto;
+        }
+
+        .win-prob-ring svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .win-prob-ring circle {
+            fill: none;
+            stroke-width: 8;
+            stroke-linecap: round;
+        }
+
+        .prob-track {
+            stroke: var(--surface-2);
+        }
+
+        .prob-fill {
+            stroke: var(--teal);
+            stroke-dasharray: 314;
+            stroke-dashoffset: 314;
+            transition: stroke-dashoffset 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .win-prob-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .win-prob-num {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 32px;
+            color: var(--teal);
+            line-height: 1;
+        }
+
+        .win-prob-label {
+            font-size: 9px;
+            color: var(--ink-ghost);
+            text-transform: uppercase;
+        }
+
+        /* ── CONFIDENCE METER ── */
+        .confidence-bar-wrap {
+            margin-top: 12px;
+        }
+
+        .confidence-bar-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 11px;
+        }
+
+        .confidence-label {
+            color: var(--ink-ghost);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .confidence-val {
+            color: var(--gold);
+            font-weight: 600;
+        }
+
+        .confidence-track {
+            height: 6px;
+            background: var(--surface-2);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--gold), var(--teal));
+            border-radius: 3px;
+            width: 0%;
+            transition: width 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .momentum-badge {
+            margin-top: 12px;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+        }
+
+        .momentum-batting {
+            background: var(--teal-glow);
+            color: var(--teal);
+            border: 1px solid rgba(0, 212, 170, 0.2);
+        }
+
+        .momentum-bowling {
+            background: var(--red-glow);
+            color: var(--red);
+            border: 1px solid rgba(255, 61, 87, 0.2);
+        }
+
+        .momentum-neutral {
+            background: var(--surface-3);
+            color: var(--ink-dim);
+            border: 1px solid var(--border);
+        }
+
+        .momentum-shifting {
+            background: var(--gold-glow);
+            color: var(--gold);
+            border: 1px solid rgba(245, 166, 35, 0.2);
+        }
+
+        /* ── FIELD MAP ── */
+        .field-card {
+            background: var(--surface-1);
+            border: 1px solid var(--border);
+            border-radius: var(--r-lg);
+            padding: 20px;
+        }
+
+        .field-svg-wrap {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1;
+            max-width: 320px;
+            margin: 12px auto 0;
+        }
+
+        .field-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* ── ANALYTICS GRID ── */
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 768px) {
+            .analytics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .analytics-card {
+            background: var(--surface-1);
+            border: 1px solid var(--border);
+            border-radius: var(--r-lg);
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .analytics-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .analytics-card.revealed::after {
+            opacity: 1;
+        }
+
+        /* ── BOWLING CARD ── */
+        .bowling-card::after {
+            background: linear-gradient(90deg, transparent, var(--gold), transparent);
+        }
+
+        .next-bowler-name {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 32px;
+            letter-spacing: 0.04em;
+            color: var(--gold);
+            margin-top: 8px;
+            line-height: 1;
+        }
+
+        .bowling-reason {
+            font-size: 12px;
+            color: var(--ink-dim);
+            margin-top: 6px;
+            line-height: 1.5;
+        }
+
+        /* ── DECISION CARDS ── */
+        .decision-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .badge-timeout {
+            background: var(--blue-glow);
+            color: var(--blue);
+        }
+
+        .badge-impact {
+            background: var(--purple-glow);
+            color: var(--purple);
+        }
+
+        .badge-risk-low {
+            background: var(--teal-glow);
+            color: var(--teal);
+        }
+
+        .badge-risk-medium {
+            background: var(--gold-glow);
+            color: var(--gold);
+        }
+
+        .badge-risk-high {
+            background: var(--red-glow);
+            color: var(--red);
+        }
+
+        .badge-risk-very_high {
+            background: rgba(255, 61, 87, 0.25);
+            color: var(--red);
+        }
+
+        /* ── COUNTERFACTUALS ── */
+        .counterfactual-item {
+            padding: 10px 14px;
+            border-radius: 8px;
+            background: var(--surface-2);
+            border-left: 2px solid var(--purple);
+            font-size: 12px;
+            color: var(--ink-dim);
+            margin-bottom: 8px;
+        }
+
+        /* ── ROTATION LIST ── */
+        .rotation-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+        }
+
+        .rotation-item:last-child {
+            border-bottom: none;
+        }
+
+        .rotation-num {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--teal-glow);
+            border: 1px solid var(--teal);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: var(--teal);
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        /* ── KEY INSIGHT ── */
+        .key-insight-card {
+            background: linear-gradient(135deg, rgba(245, 166, 35, 0.08), rgba(0, 212, 170, 0.06));
+            border: 1px solid rgba(245, 166, 35, 0.2);
+            border-radius: var(--r-lg);
+            padding: 24px;
+            text-align: center;
+            margin-bottom: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .key-insight-card::before {
+            content: '"';
+            position: absolute;
+            top: -20px;
+            left: 16px;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 120px;
+            color: var(--gold);
+            opacity: 0.06;
+        }
+
+        .key-insight-text {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(18px, 3vw, 26px);
+            letter-spacing: 0.04em;
+            color: var(--gold);
+            line-height: 1.3;
+        }
+
+        .key-insight-label {
+            margin-top: 8px;
+            font-size: 10px;
+            color: var(--ink-ghost);
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+        }
+
+        /* ── VOICE BTN ── */
+        .voice-btn {
+            padding: 8px 18px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            color: var(--ink-dim);
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .voice-btn:hover {
+            border-color: var(--teal);
+            color: var(--teal);
+        }
+
+        .voice-btn.speaking {
+            border-color: var(--teal);
+            color: var(--teal);
+            animation: pulse-glow 1.5s ease infinite;
+        }
+
+        /* ── ANIMATIONS ── */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .reveal {
+            animation: slideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        /* ── UTILS ── */
+        .hidden {
+            display: none !important;
+        }
+
+        .divider {
+            height: 1px;
+            background: var(--border);
+            margin: 16px 0;
+        }
+
+        .section-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: var(--ink-ghost);
+            margin-bottom: 12px;
+        }
+
+        /* ── FIELD POSITIONS ── */
+        .field-label {
+            font-size: 9px;
+            font-family: 'JetBrains Mono', monospace;
+            fill: rgba(240, 244, 255, 0.5);
+            dominant-baseline: middle;
+            text-anchor: middle;
+        }
+
+        .field-fielder {
+            font-size: 8px;
+            font-family: 'DM Sans', sans-serif;
+            fill: var(--teal);
+            dominant-baseline: middle;
+            text-anchor: middle;
+            font-weight: 600;
+        }
+
+        /* ── ERROR TOAST ── */
+        #error-toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: var(--red-glow);
+            border: 1px solid var(--red);
+            border-radius: var(--r);
+            padding: 14px 20px;
+            font-size: 13px;
+            color: var(--red);
+            z-index: 999;
+            max-width: 360px;
+            animation: slideUp 0.3s ease;
+        }
+
+        /* ── CINEMATIC ALERT TOAST (non-error) ── */
+        #cinematic-alert {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(8, 13, 24, 0.95);
+            border: 1px solid var(--teal);
+            border-radius: var(--r);
+            padding: 12px 24px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--teal);
+            letter-spacing: 0.12em;
+            z-index: 999;
+            max-width: 480px;
+            text-align: center;
+            box-shadow: 0 0 24px rgba(0, 212, 170, 0.15);
+            animation: slideUp 0.3s ease;
+            backdrop-filter: blur(12px);
+        }
+
+        #cinematic-alert.alert-warning {
+            border-color: var(--gold);
+            color: var(--gold);
+            box-shadow: 0 0 24px rgba(245, 166, 35, 0.15);
+        }
+
+        #cinematic-alert.alert-recal {
+            border-color: var(--purple);
+            color: var(--purple);
+            box-shadow: 0 0 24px rgba(168, 85, 247, 0.2);
+        }
+
+        /* ── DIAGNOSTICS PANEL ── */
+        .diagnostics-panel {
+            background: var(--surface-1);
+            border: 1px solid var(--border);
+            border-radius: var(--r-lg);
+            padding: 16px 20px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+        }
+
+        .diag-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 5px 0;
+            border-bottom: 1px solid var(--border);
+            color: var(--ink-dim);
+        }
+
+        .diag-row:last-child {
+            border-bottom: none;
+        }
+
+        .diag-label {
+            color: var(--ink-ghost);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .diag-val {
+            color: var(--teal);
+            font-weight: 600;
+        }
+
+        .diag-val.warn {
+            color: var(--gold);
+        }
+
+        .diag-val.danger {
+            color: var(--red);
+        }
+
+        /* ── RPM BAR ── */
+        .rpm-track {
+            height: 3px;
+            background: var(--surface-2);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 4px;
+        }
+
+        .rpm-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--teal), var(--gold));
+            border-radius: 2px;
+            transition: width 0.5s ease;
+        }
+
+        .rpm-fill.danger {
+            background: var(--red);
+        }
+
+        /* ── RECALIBRATING STATE ── */
+        @keyframes recal-pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        .recalibrating-msg {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--purple);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            text-align: center;
+            padding: 6px 0;
+            animation: recal-pulse 1.2s ease infinite;
+        }
+
+        /* ── HEALTH DOT IN NAV ── */
+        #health-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--teal);
+            transition: background 0.4s;
+            display: inline-block;
+            margin-right: 4px;
+        }
+
+        #health-dot.warn {
+            background: var(--gold);
+            animation: ping 1s ease infinite;
+        }
+
+        #health-dot.error {
+            background: var(--red);
+            animation: ping 0.6s ease infinite;
+        }
+
+        /* ── AUDIO STATUS BADGE ── */
+        .audio-status-badge {
+            margin-left: 12px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            background: rgba(245, 166, 35, 0.1);
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            animation: fadeIn 0.5s ease-in-out;
+            transition: opacity 1s ease;
+        }
+
+        .audio-status-badge.fade-out {
+            opacity: 0;
+        }
+
+        /* ── RESPONSIVE ── */
+
+        @media (max-width: 768px) {
+            .hero {
+                grid-template-columns: 1fr;
+            }
+
+            .hero-right {
+                display: none;
+            }
+
+            .scoreboard {
+                grid-template-columns: 1fr;
+                text-align: center;
+            }
+
+            .score-right {
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- BACKGROUND -->
+    <div class="bg-layer bg-stadium"></div>
+    <div class="bg-layer bg-grid"></div>
+    <canvas id="particles"></canvas>
+
+    <!-- LOADING SCREEN -->
+    <div id="loading-screen">
+        <div class="loading-logo">CaptainCool</div>
+        <div class="loading-bar-track">
+            <div class="loading-bar-fill"></div>
+        </div>
+        <div class="loading-status" id="loading-status">Initializing War Room...</div>
+    </div>
+
+    <!-- NAV -->
+    <nav class="nav">
+        <div class="nav-logo">CAPTAINCOOL AI</div>
+        <div class="nav-badge">
+            <span id="health-dot"></span>
+            <span id="nav-status">Gemini 2.5 Flash · Multi-Agent</span>
+            <span id="audio-status" class="audio-status-badge hidden">🔊 IPL Tactical Broadcast Online</span>
+        </div>
+        <div class="nav-mode-selector">
+            <button class="mode-btn active" onclick="setMode('dhoni')">🧊 Dhoni</button>
+            <button class="mode-btn" onclick="setMode('rohit')">🌊 Rohit</button>
+            <button class="mode-btn" onclick="setMode('kohli')">🔥 Kohli</button>
+            <button class="mode-btn" onclick="setMode('gambhir')">🛡️ Gambhir</button>
+        </div>
+    </nav>
+
+    <!-- MAIN APP -->
+    <div class="app-shell">
+
+        <!-- HERO -->
+        <div class="hero">
+            <div>
+                <div class="hero-eyebrow">// Gemini Multi-Agent War Room</div>
+                <h1 class="hero-title">
+                    <span class="word-1">IPL</span><br>
+                    <span class="word-2">CAPTAIN'S</span><br>
+                    <span class="word-3">ORACLE</span>
+                </h1>
+                <p class="hero-sub">4 AI agents debate in real-time. Stats, strategy, devil's advocate, and commentary —
+                    all powered by Gemini 2.5 Flash.</p>
+                <div class="hero-stats">
+                    <div class="hero-stat">
+                        <div class="hero-stat-num">4</div>
+                        <div class="hero-stat-label">Live Agents</div>
+                    </div>
+                    <div class="hero-stat">
+                        <div class="hero-stat-num">5</div>
+                        <div class="hero-stat-label">Tool Calls</div>
+                    </div>
+                    <div class="hero-stat">
+                        <div class="hero-stat-num">6</div>
+                        <div class="hero-stat-label">Debate Stages</div>
+                    </div>
+                </div>
+            </div>
+            <div class="hero-right">
+                <!-- Animated cricket field SVG -->
+                <svg width="180" height="180" viewBox="0 0 180 180" style="opacity:0.6">
+                    <defs>
+                        <radialGradient id="fgrad" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="#00D4AA" stop-opacity="0.15" />
+                            <stop offset="100%" stop-color="#00D4AA" stop-opacity="0" />
+                        </radialGradient>
+                    </defs>
+                    <ellipse cx="90" cy="90" rx="85" ry="85" fill="none" stroke="rgba(0,212,170,0.15)"
+                        stroke-width="1" />
+                    <ellipse cx="90" cy="90" rx="60" ry="60" fill="none" stroke="rgba(0,212,170,0.1)"
+                        stroke-width="1" />
+                    <ellipse cx="90" cy="90" rx="30" ry="30" fill="none" stroke="rgba(0,212,170,0.2)"
+                        stroke-width="1" />
+                    <rect x="85" y="60" width="10" height="60" rx="2" fill="none" stroke="rgba(0,212,170,0.4)"
+                        stroke-width="1" />
+                    <circle cx="90" cy="90" r="3" fill="rgba(0,212,170,0.8)" style="animation:ping 2s ease infinite" />
+                    <!-- Fielder dots -->
+                    <circle cx="90" cy="20" r="3" fill="rgba(245,166,35,0.6)" />
+                    <circle cx="150" cy="70" r="3" fill="rgba(245,166,35,0.6)" />
+                    <circle cx="140" cy="140" r="3" fill="rgba(245,166,35,0.6)" />
+                    <circle cx="40" cy="140" r="3" fill="rgba(245,166,35,0.6)" />
+                    <circle cx="30" cy="70" r="3" fill="rgba(245,166,35,0.6)" />
+                    <circle cx="90" cy="155" r="3" fill="rgba(77,158,255,0.6)" />
+                </svg>
+            </div>
+        </div>
+
+        <!-- MATCH INPUT -->
+        <div class="match-panel">
+            <div class="match-panel-header">
+                <span class="panel-label">⚙️ Match Configuration</span>
+                <div style="display:flex;gap:8px">
+                    <button class="voice-btn" id="voice-btn" onclick="toggleVoice()">🔊 Voice Commentary</button>
+                    <button
+                        style="padding:6px 16px;border-radius:8px;border:1px solid var(--teal);background:var(--teal-glow);color:var(--teal);font-size:11px;cursor:pointer"
+                        onclick="loadDemo()">Load Demo Match</button>
+                </div>
+            </div>
+
+            <!-- Scoreboard preview -->
+            <div class="scoreboard" id="scoreboard">
+                <div class="score-team">
+                    <div class="score-team-name" id="sb-batting">Mumbai Indians</div>
+                    <div class="score-runs" id="sb-runs">127/4</div>
+                    <div class="score-detail" id="sb-overs">14.2 ov · T: 185</div>
+                </div>
+                <div>
+                    <div class="score-vs">VS</div>
+                    <div class="rrr-display" id="sb-rrr">RRR: 10.3</div>
+                </div>
+                <div class="score-right">
+                    <div class="score-team-name" id="sb-bowling">Chennai Super Kings</div>
+                    <div style="font-size:13px;color:var(--ink-dim);margin-top:4px" id="sb-bowler">🎳 R.Jadeja ·
+                        3-0-22-0</div>
+                    <div style="font-size:13px;color:var(--gold);margin-top:4px" id="sb-striker">🏏 Rohit 67(52)</div>
+                </div>
+            </div>
+
+            <div class="match-grid" id="match-form">
+                <div class="match-field"><label>Batting Team</label><input type="text" id="f-batting"
+                        value="Mumbai Indians" /></div>
+                <div class="match-field"><label>Bowling Team</label><input type="text" id="f-bowling"
+                        value="Chennai Super Kings" /></div>
+                <div class="match-field"><label>Innings</label>
+                    <select id="f-innings">
+                        <option value="1">1st Innings</option>
+                        <option value="2" selected>2nd Innings (Chase)</option>
+                    </select>
+                </div>
+                <div class="match-field"><label>Runs</label><input type="number" id="f-runs" value="127" /></div>
+                <div class="match-field"><label>Wickets</label><input type="number" id="f-wickets" value="4" min="0"
+                        max="9" /></div>
+                <div class="match-field"><label>Overs Completed</label><input type="number" id="f-overs" value="14.2"
+                        step="0.1" /></div>
+                <div class="match-field"><label>Target</label><input type="number" id="f-target" value="185" /></div>
+                <div class="match-field"><label>Striker</label><input type="text" id="f-striker" value="Rohit Sharma" />
+                </div>
+                <div class="match-field"><label>Striker Runs (Balls)</label><input type="text" id="f-striker-stats"
+                        value="67(52)" /></div>
+                <div class="match-field"><label>Non-Striker</label><input type="text" id="f-nonstriker"
+                        value="Tim David" /></div>
+                <div class="match-field"><label>Current Bowler</label><input type="text" id="f-bowler"
+                        value="Ravindra Jadeja" /></div>
+                <div class="match-field"><label>Venue</label><input type="text" id="f-venue"
+                        value="Wankhede Stadium, Mumbai" /></div>
+                <div class="match-field"><label>Pitch Type</label>
+                    <select id="f-pitch">
+                        <option value="batting" selected>Batting</option>
+                        <option value="bowling">Bowling</option>
+                        <option value="balanced">Balanced</option>
+                        <option value="spin-friendly">Spin-Friendly</option>
+                    </select>
+                </div>
+                <div class="match-field"><label>Dew Factor</label>
+                    <select id="f-dew">
+                        <option value="none">None</option>
+                        <option value="moderate">Moderate</option>
+                        <option value="heavy" selected>Heavy</option>
+                    </select>
+                </div>
+                <div class="match-field"><label>Time of Day</label>
+                    <select id="f-time">
+                        <option value="afternoon">Afternoon</option>
+                        <option value="evening">Evening</option>
+                        <option value="night" selected>Night</option>
+                    </select>
+                </div>
+                <div class="match-field"><label>Impact Player</label><input type="text" id="f-impact"
+                        value="Hardik Pandya" /></div>
+                <div class="match-field"><label>Available Bowlers (comma-sep)</label><input type="text" id="f-bowlers"
+                        value="Jasprit Bumrah, Ravindra Jadeja, Deepak Chahar, Mitchell Santner" /></div>
+            </div>
+        </div>
+
+        <!-- ANALYZE BUTTON -->
+        <button class="analyze-btn" id="analyze-btn" onclick="startAnalysis()">
+            ⚡ ACTIVATE WAR ROOM — ANALYZE MATCH
+        </button>
+
+        <!-- WAR ROOM -->
+        <div class="war-room">
+
+            <!-- LEFT: DEBATE FEED -->
+            <div class="debate-panel">
+                <div class="debate-header">
+                    <div class="debate-title">🧠 AI DEBATE FEED</div>
+                    <div class="agent-pills">
+                        <div class="agent-pill pill-strategist" id="pill-strategist" title="Strategist"></div>
+                        <div class="agent-pill pill-stats" id="pill-stats" title="Stats Analyst"></div>
+                        <div class="agent-pill pill-devil" id="pill-devil" title="Devil's Advocate"></div>
+                        <div class="agent-pill pill-revision" id="pill-revision" title="Strategist Revision"></div>
+                        <div class="agent-pill pill-commentator" id="pill-commentator" title="Commentator"></div>
+                        <div class="agent-pill pill-oracle" id="pill-oracle" title="Oracle"></div>
+                    </div>
+                </div>
+                <div class="debate-feed" id="debate-feed">
+                    <div class="debate-empty" id="debate-empty">
+                        <div class="debate-empty-icon">🏟️</div>
+                        <div class="debate-empty-text">The war room awaits.<br>Hit <strong>Activate</strong> to begin.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: SIDE PANEL -->
+            <div class="side-panel">
+
+                <!-- STAGE TRACKER -->
+                <div class="stage-tracker">
+                    <div class="section-label">📡 Debate Pipeline</div>
+                    <div class="stage-item" id="stage-1">
+                        <div class="stage-icon">🎯</div>
+                        <div class="stage-info">
+                            <div class="stage-name">Strategist</div>
+                            <div class="stage-desc">Initial tactical plan</div>
+                        </div>
+                        <div class="stage-status" id="stage-1-status">Waiting</div>
+                    </div>
+                    <div class="stage-item" id="stage-2">
+                        <div class="stage-icon">📊</div>
+                        <div class="stage-info">
+                            <div class="stage-name">Stats Analyst</div>
+                            <div class="stage-desc">Tool-based data analysis</div>
+                        </div>
+                        <div class="stage-status" id="stage-2-status">Waiting</div>
+                    </div>
+                    <div class="stage-item" id="stage-3">
+                        <div class="stage-icon">🔴</div>
+                        <div class="stage-info">
+                            <div class="stage-name">Devil's Advocate</div>
+                            <div class="stage-desc">Challenges the plan</div>
+                        </div>
+                        <div class="stage-status" id="stage-3-status">Waiting</div>
+                    </div>
+                    <div class="stage-item" id="stage-4">
+                        <div class="stage-icon">🔄</div>
+                        <div class="stage-info">
+                            <div class="stage-name">Strategist Revision</div>
+                            <div class="stage-desc">Defends or adapts</div>
+                        </div>
+                        <div class="stage-status" id="stage-4-status">Waiting</div>
+                    </div>
+                    <div class="stage-item" id="stage-5">
+                        <div class="stage-icon">🎙️</div>
+                        <div class="stage-info">
+                            <div class="stage-name">Commentator</div>
+                            <div class="stage-desc">Cinematic narration</div>
+                        </div>
+                        <div class="stage-status" id="stage-5-status">Waiting</div>
+                    </div>
+                    <div class="stage-item" id="stage-6">
+                        <div class="stage-icon">⚙️</div>
+                        <div class="stage-info">
+                            <div class="stage-name">Oracle Decision</div>
+                            <div class="stage-desc">Final JSON verdict</div>
+                        </div>
+                        <div class="stage-status" id="stage-6-status">Waiting</div>
+                    </div>
+                </div>
+
+                <!-- AI DIAGNOSTICS PANEL -->
+                <div class="diagnostics-panel" id="diag-panel">
+                    <div class="section-label" style="margin-bottom:10px">🩺 Gemini Health Monitor</div>
+                    <div class="diag-row">
+                        <span class="diag-label">API Key</span>
+                        <span class="diag-val" id="diag-key">primary</span>
+                    </div>
+                    <div class="diag-row">
+                        <span class="diag-label">Requests / min</span>
+                        <span class="diag-val" id="diag-rpm">0 / 12</span>
+                    </div>
+                    <div class="rpm-track">
+                        <div class="rpm-fill" id="diag-rpm-fill" style="width:0%"></div>
+                    </div>
+                    <div class="diag-row" style="margin-top:6px">
+                        <span class="diag-label">Cache Hits</span>
+                        <span class="diag-val" id="diag-cache">0</span>
+                    </div>
+                    <div class="diag-row">
+                        <span class="diag-label">Total Requests</span>
+                        <span class="diag-val" id="diag-total">0</span>
+                    </div>
+                    <div class="diag-row">
+                        <span class="diag-label">Failures</span>
+                        <span class="diag-val" id="diag-fail">0</span>
+                    </div>
+                    <div class="diag-row">
+                        <span class="diag-label">Cached Responses</span>
+                        <span class="diag-val" id="diag-csize">0</span>
+                    </div>
+                    <div id="diag-recal" style="display:none" class="recalibrating-msg">⚙️ Agent recalibrating...</div>
+                </div>
+
+                <!-- WIN PROBABILITY -->
+                <div class="win-prob-card">
+                    <div class="section-label">📈 Live Analytics</div>
+                    <div class="win-prob-ring">
+                        <svg viewBox="0 0 120 120">
+                            <circle class="prob-track" cx="60" cy="60" r="50" />
+                            <circle class="prob-fill" id="prob-circle" cx="60" cy="60" r="50" />
+                        </svg>
+                        <div class="win-prob-center">
+                            <div class="win-prob-num" id="win-prob-num">—</div>
+                            <div class="win-prob-label">Win Prob.</div>
+                        </div>
+                    </div>
+                    <div class="confidence-bar-wrap">
+                        <div class="confidence-bar-header">
+                            <span class="confidence-label">Captain Confidence</span>
+                            <span class="confidence-val" id="conf-val">—</span>
+                        </div>
+                        <div class="confidence-track">
+                            <div class="confidence-fill" id="conf-fill"></div>
+                        </div>
+                    </div>
+                    <div class="momentum-badge momentum-neutral hidden" id="momentum-badge">Neutral</div>
+                    <div style="margin-top:10px;font-size:11px;color:var(--ink-ghost);text-align:center"
+                        id="risk-display"></div>
+                </div>
+
+                <!-- FIELD MAP -->
+                <div class="field-card">
+                    <div class="section-label">🏟️ Tactical Field</div>
+                    <div class="field-svg-wrap">
+                        <svg class="field-svg" id="field-svg" viewBox="0 0 280 280">
+                            <defs>
+                                <radialGradient id="grass" cx="50%" cy="50%" r="50%">
+                                    <stop offset="0%" stop-color="#0D2B1A" />
+                                    <stop offset="100%" stop-color="#071510" />
+                                </radialGradient>
+                            </defs>
+                            <!-- Outer field -->
+                            <ellipse cx="140" cy="140" rx="134" ry="134" fill="url(#grass)" stroke="rgba(0,212,170,0.2)"
+                                stroke-width="1.5" />
+                            <!-- 30-yard circle -->
+                            <ellipse cx="140" cy="140" rx="90" ry="90" fill="none" stroke="rgba(0,212,170,0.15)"
+                                stroke-width="1" stroke-dasharray="4,4" />
+                            <!-- Pitch area -->
+                            <rect x="126" y="90" width="28" height="100" rx="4" fill="none"
+                                stroke="rgba(245,166,35,0.3)" stroke-width="1" />
+                            <!-- Crease lines -->
+                            <line x1="120" y1="110" x2="160" y2="110" stroke="rgba(255,255,255,0.25)"
+                                stroke-width="1" />
+                            <line x1="120" y1="170" x2="160" y2="170" stroke="rgba(255,255,255,0.25)"
+                                stroke-width="1" />
+                            <!-- Stumps -->
+                            <rect x="135" y="108" width="10" height="4" rx="1" fill="rgba(255,255,255,0.5)" />
+                            <rect x="135" y="168" width="10" height="4" rx="1" fill="rgba(255,255,255,0.5)" />
+                            <!-- Ball -->
+                            <circle cx="140" cy="135" r="4" fill="var(--red)" opacity="0.8" />
+                            <!-- Field labels -->
+                            <text x="140" y="20" class="field-label">Long Off</text>
+                            <text x="260" y="80" class="field-label">Point</text>
+                            <text x="260" y="200" class="field-label">Fine Leg</text>
+                            <text x="140" y="265" class="field-label">Long On</text>
+                            <text x="20" y="200" class="field-label">Third Man</text>
+                            <text x="20" y="80" class="field-label">Slip</text>
+                            <!-- Dynamic fielder dots will be injected here -->
+                            <g id="fielder-dots"></g>
+                        </svg>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ANALYTICS SECTION (revealed after analysis) -->
+        <div id="analytics-section" class="hidden">
+
+            <!-- KEY INSIGHT -->
+            <div class="key-insight-card reveal" id="key-insight-card">
+                <div class="key-insight-text" id="key-insight-text">—</div>
+                <div class="key-insight-label">Oracle's Key Insight</div>
+            </div>
+
+            <!-- ANALYTICS GRID -->
+            <div class="analytics-grid">
+
+                <!-- Bowling Decision -->
+                <div class="analytics-card bowling-card revealed">
+                    <div class="section-label">🎯 Next Bowler</div>
+                    <div class="next-bowler-name" id="next-bowler-name">—</div>
+                    <div class="bowling-reason" id="bowling-reason">—</div>
+                    <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap" id="decision-badges"></div>
+                </div>
+
+                <!-- Bowling Rotation -->
+                <div class="analytics-card">
+                    <div class="section-label">🔄 Bowling Rotation Plan</div>
+                    <div id="rotation-list"></div>
+                </div>
+
+                <!-- Counterfactuals -->
+                <div class="analytics-card">
+                    <div class="section-label">🔮 Counterfactual Engine</div>
+                    <div id="counterfactuals-list"></div>
+                </div>
+
+                <!-- Impact Player -->
+                <div class="analytics-card">
+                    <div class="section-label">⚡ Impact Player & Timeout</div>
+                    <div id="impact-timeout-info"></div>
+                </div>
+
+            </div>
+        </div>
+
+    </div><!-- /app-shell -->
+
+    <script>
+        // ══════════════════════════════════════════════════════════
+        //  PARTICLES
+        // ══════════════════════════════════════════════════════════
+        const canvas = document.getElementById('particles');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < 60; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: (Math.random() - 0.5) * 0.3,
+                    vy: (Math.random() - 0.5) * 0.3,
+                    r: Math.random() * 1.5 + 0.3,
+                    alpha: Math.random() * 0.4 + 0.05,
+                    color: Math.random() > 0.5 ? '0,212,170' : '245,166,35'
+                });
+            }
+        }
+
+        function drawParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (const p of particles) {
+                p.x += p.vx; p.y += p.vy;
+                if (p.x < 0) p.x = canvas.width;
+                if (p.x > canvas.width) p.x = 0;
+                if (p.y < 0) p.y = canvas.height;
+                if (p.y > canvas.height) p.y = 0;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(${p.color},${p.alpha})`;
+                ctx.fill();
+            }
+            requestAnimationFrame(drawParticles);
+        }
+
+        window.addEventListener('resize', () => { resizeCanvas(); initParticles(); });
+        resizeCanvas();
+        initParticles();
+        drawParticles();
+
+        // ══════════════════════════════════════════════════════════
+        //  LOADING SCREEN
+        // ══════════════════════════════════════════════════════════
+        const loadingMessages = [
+            'Booting AI War Room...',
+            'Loading Gemini agents...',
+            'Calibrating match models...',
+            'Ready for deployment.'
+        ];
+        let lmi = 0;
+        const loadingStatus = document.getElementById('loading-status');
+        const loadingMsgInterval = setInterval(() => {
+            lmi++;
+            if (lmi < loadingMessages.length) {
+                loadingStatus.textContent = loadingMessages[lmi];
+            } else {
+                clearInterval(loadingMsgInterval);
+            }
+        }, 450);
+
+        setTimeout(() => {
+            document.getElementById('loading-screen').classList.add('hidden');
+        }, 2000);
+
+        // ══════════════════════════════════════════════════════════
+        //  CAPTAIN MODE
+        // ══════════════════════════════════════════════════════════
+        let currentMode = 'dhoni';
+        function setMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        // ══════════════════════════════════════════════════════════
+        //  SCOREBOARD UPDATE
+        // ══════════════════════════════════════════════════════════
+        function updateScoreboard() {
+            const batting = document.getElementById('f-batting').value;
+            const bowling = document.getElementById('f-bowling').value;
+            const runs = document.getElementById('f-runs').value;
+            const wickets = document.getElementById('f-wickets').value;
+            const overs = document.getElementById('f-overs').value;
+            const target = document.getElementById('f-target').value;
+            const striker = document.getElementById('f-striker').value;
+            const strikerStats = document.getElementById('f-striker-stats').value;
+            const bowler = document.getElementById('f-bowler').value;
+
+            document.getElementById('sb-batting').textContent = batting;
+            document.getElementById('sb-bowling').textContent = bowling;
+            document.getElementById('sb-runs').textContent = `${runs}/${wickets}`;
+            document.getElementById('sb-overs').textContent = `${overs} ov · T: ${target}`;
+            document.getElementById('sb-bowler').textContent = `🎳 ${bowler}`;
+            document.getElementById('sb-striker').textContent = `🏏 ${striker} ${strikerStats}`;
+
+            // RRR
+            const runsNeeded = parseInt(target) - parseInt(runs);
+            const oversLeft = 20 - parseFloat(overs);
+            if (oversLeft > 0 && runsNeeded > 0) {
+                const rrr = (runsNeeded / oversLeft).toFixed(1);
+                document.getElementById('sb-rrr').textContent = `RRR: ${rrr}`;
+            }
+        }
+
+        // Live scoreboard update
+        document.querySelectorAll('#match-form input, #match-form select').forEach(el => {
+            el.addEventListener('input', updateScoreboard);
+        });
+
+        // ══════════════════════════════════════════════════════════
+        //  LOAD DEMO
+        // ══════════════════════════════════════════════════════════
+        async function loadDemo() {
+            try {
+                const res = await fetch('http://localhost:8000/api/demo-state');
+                const data = await res.json();
+                const ms = data.match_state;
+                document.getElementById('f-batting').value = ms.batting_team;
+                document.getElementById('f-bowling').value = ms.bowling_team;
+                document.getElementById('f-innings').value = ms.innings;
+                document.getElementById('f-runs').value = ms.runs;
+                document.getElementById('f-wickets').value = ms.wickets;
+                document.getElementById('f-overs').value = ms.overs_completed;
+                document.getElementById('f-target').value = ms.target || '';
+                document.getElementById('f-striker').value = ms.striker;
+                document.getElementById('f-striker-stats').value = `${ms.striker_runs}(${ms.striker_balls})`;
+                document.getElementById('f-nonstriker').value = ms.non_striker;
+                document.getElementById('f-bowler').value = ms.current_bowler;
+                document.getElementById('f-venue').value = ms.venue;
+                document.getElementById('f-pitch').value = ms.pitch_type;
+                document.getElementById('f-dew').value = ms.dew_factor;
+                document.getElementById('f-time').value = ms.time_of_day;
+                document.getElementById('f-impact').value = ms.impact_player_name || '';
+                document.getElementById('f-bowlers').value = ms.available_bowlers.join(', ');
+                updateScoreboard();
+            } catch (e) {
+                showError('Could not connect to backend. Is it running on port 8000?');
+            }
+        }
+
+        // ══════════════════════════════════════════════════════════
+        //  AGENT CONFIG
+        // ══════════════════════════════════════════════════════════
+        const AGENTS = {
+            strategist: { icon: '🎯', name: 'CAPTAIN — Strategist', pill: 'pill-strategist' },
+            stats_analyst: { icon: '📊', name: 'DATAPOINT — Stats Analyst', pill: 'pill-stats' },
+            devils_advocate: { icon: '🔴', name: 'ADVERSARY — Devil\'s Advocate', pill: 'pill-devil' },
+            strategist_revision: { icon: '🔄', name: 'CAPTAIN — Revised Plan', pill: 'pill-revision' },
+            commentator: { icon: '🎙️', name: 'ROAR — Commentator', pill: 'pill-commentator' },
+            oracle: { icon: '⚙️', name: 'ORACLE — Final Decision', pill: 'pill-oracle' },
+            system: { icon: '⚡', name: 'SYSTEM', pill: null },
+            tool_call: { icon: '🔧', name: 'TOOL CALL', pill: null },
+            tool_result: { icon: '📦', name: 'TOOL RESULT', pill: null },
+        };
+
+        // ══════════════════════════════════════════════════════════
+        //  DEBATE FEED RENDER
+        // ══════════════════════════════════════════════════════════
+        function appendMessage(data) {
+            const feed = document.getElementById('debate-feed');
+            const empty = document.getElementById('debate-empty');
+            if (empty) empty.remove();
+
+            const agent = data.agent;
+            const type = data.type;
+            const msg = data.message;
+
+            // System messages
+            if (type === 'system' && !data.stage) {
+                const el = document.createElement('div');
+                el.className = 'msg-system msg-wrap';
+                el.textContent = msg;
+                feed.appendChild(el);
+                scrollFeed();
+                return;
+            }
+
+            // Stage announcement
+            if (type === 'stage') {
+                updateStage(data.stage, 'active');
+                return;
+            }
+
+            // Tool call
+            if (type === 'tool_call') {
+                const el = document.createElement('div');
+                el.className = 'msg-tool_call msg-wrap';
+                el.textContent = msg;
+                feed.appendChild(el);
+                scrollFeed();
+                return;
+            }
+
+            // Tool result
+            if (type === 'tool_result') {
+                const el = document.createElement('div');
+                el.className = 'msg-tool_result msg-wrap';
+                el.textContent = msg;
+                feed.appendChild(el);
+                scrollFeed();
+                return;
+            }
+
+            // Analytics (Oracle JSON)
+            if (type === 'analytics') {
+                renderAnalytics(msg);
+                updateStage(6, 'done');
+                deactivatePills();
+                return;
+            }
+
+            // Regular agent message
+            const cfg = AGENTS[agent] || AGENTS.system;
+            const wrap = document.createElement('div');
+            wrap.className = `msg-wrap msg-${agent}`;
+
+            wrap.innerHTML = `
+    <div class="msg-header">
+      <div class="msg-avatar">${cfg.icon}</div>
+      <div class="msg-agent-name">${cfg.name}</div>
+      ${data.stage ? `<div class="msg-stage-badge">Stage ${data.stage}</div>` : ''}
+    </div>
+    <div class="msg-body">${escHtml(msg)}</div>
+  `;
+            feed.appendChild(wrap);
+
+            // Activate pill
+            if (cfg.pill) activatePill(cfg.pill);
+
+            // Stage update
+            if (data.stage) updateStage(data.stage, 'done');
+
+            scrollFeed();
+
+            // Voice commentary for commentator
+            if (agent === 'commentator' && voiceEnabled) {
+                speak(msg);
+            }
+        }
+
+        function scrollFeed() {
+            const feed = document.getElementById('debate-feed');
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        function escHtml(str) {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        // ══════════════════════════════════════════════════════════
+        //  STAGE TRACKER
+        // ══════════════════════════════════════════════════════════
+        function updateStage(num, state) {
+            const el = document.getElementById(`stage-${num}`);
+            const statusEl = document.getElementById(`stage-${num}-status`);
+            if (!el) return;
+
+            // Clear previous states
+            if (state === 'active') {
+                el.classList.add('active');
+                el.classList.remove('done');
+                if (statusEl) statusEl.textContent = 'Running';
+            } else if (state === 'done') {
+                el.classList.remove('active');
+                el.classList.add('done');
+                if (statusEl) statusEl.textContent = 'Done ✓';
+            }
+        }
+
+        // ══════════════════════════════════════════════════════════
+        //  AGENT PILLS
+        // ══════════════════════════════════════════════════════════
+        function activatePill(pillId) {
+            document.querySelectorAll('.agent-pill').forEach(p => p.classList.remove('active'));
+            const pill = document.getElementById(pillId);
+            if (pill) pill.classList.add('active');
+        }
+        function deactivatePills() {
+            document.querySelectorAll('.agent-pill').forEach(p => p.classList.remove('active'));
+        }
+
+        // ══════════════════════════════════════════════════════════
+        //  ANALYTICS RENDER
+        // ══════════════════════════════════════════════════════════
+        function renderAnalytics(jsonStr) {
+            let data;
+            try { data = JSON.parse(jsonStr); } catch (e) { return; }
+
+            document.getElementById('analytics-section').classList.remove('hidden');
+
+            // Win prob ring
+            const prob = data.win_probability || 50;
+            const circumference = 2 * Math.PI * 50; // r=50
+            const offset = circumference - (prob / 100) * circumference;
+            const circle = document.getElementById('prob-circle');
+            circle.style.strokeDasharray = circumference;
+            circle.style.strokeDashoffset = circumference;
+            setTimeout(() => { circle.style.strokeDashoffset = offset; }, 100);
+            document.getElementById('win-prob-num').textContent = `${prob}%`;
+
+            // Confidence
+            const conf = data.confidence_score || 0;
+            document.getElementById('conf-val').textContent = `${conf}%`;
+            setTimeout(() => { document.getElementById('conf-fill').style.width = `${conf}%`; }, 200);
+
+            // Momentum
+            const momentum = data.momentum || 'neutral';
+            const mBadge = document.getElementById('momentum-badge');
+            mBadge.classList.remove('hidden');
+            mBadge.className = `momentum-badge momentum-${momentum.replace('_', '').replace('batting', 'batting').replace('bowling', 'bowling')}`;
+            const mLabels = { with_batting: '⬆️ Momentum: Batting', with_bowling: '⬇️ Momentum: Bowling', neutral: '➡️ Momentum: Neutral', shifting: '↔️ Momentum: Shifting' };
+            mBadge.textContent = mLabels[momentum] || momentum;
+
+            // Risk
+            const risk = data.risk_level || 'medium';
+            document.getElementById('risk-display').textContent = `Risk Level: ${risk.toUpperCase()}`;
+
+            // Key insight
+            if (data.key_insight) {
+                document.getElementById('key-insight-text').textContent = data.key_insight;
+            }
+
+            // Bowler
+            document.getElementById('next-bowler-name').textContent = data.next_bowler || '—';
+            document.getElementById('bowling-reason').textContent = data.bowling_reason || '';
+
+            // Badges
+            const badgesEl = document.getElementById('decision-badges');
+            badgesEl.innerHTML = '';
+            if (data.strategic_timeout && data.strategic_timeout !== 'skip') {
+                badgesEl.innerHTML += `<span class="decision-badge badge-timeout">⏱️ Timeout: ${data.strategic_timeout}</span>`;
+            }
+            if (data.impact_player) {
+                badgesEl.innerHTML += `<span class="decision-badge badge-impact">⚡ ${data.impact_player} (${data.impact_player_timing})</span>`;
+            }
+            if (data.risk_level) {
+                badgesEl.innerHTML += `<span class="decision-badge badge-risk-${data.risk_level}">⚠️ Risk: ${data.risk_level}</span>`;
+            }
+
+            // Rotation
+            const rotEl = document.getElementById('rotation-list');
+            rotEl.innerHTML = '';
+            if (data.bowling_rotation && data.bowling_rotation.length) {
+                data.bowling_rotation.forEach((item, i) => {
+                    rotEl.innerHTML += `<div class="rotation-item"><div class="rotation-num">${i + 1}</div><div>${item}</div></div>`;
+                });
+            }
+
+            // Counterfactuals
+            const cfEl = document.getElementById('counterfactuals-list');
+            cfEl.innerHTML = '';
+            if (data.counterfactuals && data.counterfactuals.length) {
+                data.counterfactuals.forEach(cf => {
+                    cfEl.innerHTML += `<div class="counterfactual-item">🔮 ${cf}</div>`;
+                });
+            }
+
+            // Impact & Timeout
+            const impEl = document.getElementById('impact-timeout-info');
+            impEl.innerHTML = '';
+            if (data.impact_player) {
+                impEl.innerHTML += `<div style="margin-bottom:8px"><div style="font-size:11px;color:var(--ink-ghost);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:4px">Impact Player</div><div style="font-size:18px;font-weight:700;color:var(--purple)">${data.impact_player}</div><div style="font-size:12px;color:var(--ink-dim);margin-top:2px">Timing: ${data.impact_player_timing}</div></div>`;
+            }
+            if (data.strategic_timeout) {
+                impEl.innerHTML += `<div><div style="font-size:11px;color:var(--ink-ghost);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:4px">Strategic Timeout</div><div style="font-size:14px;color:var(--blue);font-weight:600">${data.strategic_timeout.replace(/_/g, ' ')}</div></div>`;
+            }
+            if (data.batting_change) {
+                impEl.innerHTML += `<div style="margin-top:10px"><div style="font-size:11px;color:var(--ink-ghost);margin-bottom:4px">Batting Change</div><div style="font-size:13px;color:var(--gold)">${data.batting_change}</div></div>`;
+            }
+
+            // Field map
+            renderFieldMap(data.field_setup || {});
+
+            // Scroll to analytics
+            setTimeout(() => {
+                document.getElementById('analytics-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 300);
+        }
+
+        // ══════════════════════════════════════════════════════════
+        //  FIELD MAP
+        // ══════════════════════════════════════════════════════════
+        const FIELD_POSITIONS = {
+            slip: { x: 175, y: 105 },
+            gully: { x: 195, y: 125 },
+            point: { x: 245, y: 140 },
+            cover: { x: 210, y: 100 },
+            mid_off: { x: 170, y: 60 },
+            mid_on: { x: 110, y: 60 },
+            fine_leg: { x: 100, y: 235 },
+            third_man: { x: 175, y: 240 },
+            long_on: { x: 100, y: 255 },
+            long_off: { x: 180, y: 255 },
+            deep_square_leg: { x: 35, y: 140 },
+            extra_cover: { x: 220, y: 110 },
+        };
+
+        function renderFieldMap(fieldSetup) {
+            const dotsGroup = document.getElementById('fielder-dots');
+            dotsGroup.innerHTML = '';
+            Object.entries(fieldSetup).forEach(([pos, player]) => {
+                if (!player || !FIELD_POSITIONS[pos]) return;
+                const { x, y } = FIELD_POSITIONS[pos];
+                const abbrev = player.split(' ').map(w => w[0]).join('').slice(0, 3);
+                dotsGroup.innerHTML += `
+      <circle cx="${x}" cy="${y}" r="9" fill="rgba(0,212,170,0.2)" stroke="var(--teal)" stroke-width="1.5"/>
+      <text x="${x}" y="${y}" class="field-fielder">${abbrev}</text>
+    `;
+            });
+        }
+
+        // ══════════════════════════════════════════════════════════
+        //  VOICE COMMENTARY
+        // ══════════════════════════════════════════════════════════
+        let voiceEnabled = false;
+        let currentUtterance = null;
+
+        function toggleVoice() {
+            voiceEnabled = !voiceEnabled;
+            const btn = document.getElementById('voice-btn');
+            if (voiceEnabled) {
+                btn.textContent = '🔊 Voice ON';
+                btn.classList.add('speaking');
+            } else {
+                voiceEnabled = false;
+                btn.textContent = '🔊 Voice Commentary';
+                btn.classList.remove('speaking');
+                if (currentUtterance) speechSynthesis.cancel();
+            }
+        }
+
+        function speak(text) {
+            if (!('speechSynthesis' in window)) return;
+            if (currentUtterance) speechSynthesis.cancel();
+            const clean = text.replace(/[🎙️💬🏆📣🔮⚠️📊📈🌧️🎯🔴↩️🎲💥🔄✅🔧📊🏟️⚡🃏]/gu, '');
+            const utter = new SpeechSynthesisUtterance(clean);
+            utter.rate = 0.95;
+            utter.pitch = 1.05;
+            const voices = speechSynthesis.getVoices();
+            const preferred = voices.find(v => v.lang === 'en-GB' && v.name.includes('Male'))
+                || voices.find(v => v.lang === 'en-GB')
+                || voices[0];
+            if (preferred) utter.voice = preferred;
+            currentUtterance = utter;
+            speechSynthesis.speak(utter);
+        }
+
+        // ══════════════════════════════════════════════════════════
+        //  ERROR TOAST — cinematic, never raw API errors
+        // ══════════════════════════════════════════════════════════
+        function showError(msg) {
+            const existing = document.getElementById('error-toast');
+            if (existing) existing.remove();
+            const el = document.createElement('div');
+            el.id = 'error-toast';
+            el.textContent = `⚠️ ${msg}`;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 7000);
+        }
+
+        const _cinematicAlerts = [
+            '⚡ Agent recalibrating… tactical systems coming back online.',
+            '🔄 Switching tactical engine… standby for re-analysis.',
+            '🛰️ Reattempting secure Gemini connection… war room reconnecting.',
+            '🧠 Neural pathway interrupted — recalculating strategic vectors.',
+            '⚙️ Tactical core rebooting… decision matrix syncing.',
+        ];
+        let _caIdx = 0;
+
+        function showCinematicAlert(type = 'recal') {
+            const existing = document.getElementById('cinematic-alert');
+            if (existing) existing.remove();
+            const el = document.createElement('div');
+            el.id = 'cinematic-alert';
+            el.className = `alert-${type}`;
+            el.textContent = _cinematicAlerts[_caIdx % _cinematicAlerts.length];
+            _caIdx++;
+            document.body.appendChild(el);
+            // Show recal indicator in diagnostics
+            const recalEl = document.getElementById('diag-recal');
+            if (recalEl) recalEl.style.display = 'block';
+            setTimeout(() => {
+                el.remove();
+                if (recalEl) recalEl.style.display = 'none';
+            }, 5000);
+        }
+
+        // ══════════════════════════════════════════════════════════
+        //  GEMINI HEALTH MONITOR
+        // ══════════════════════════════════════════════════════════
+        let _diagInterval = null;
+
+        async function pollDiagnostics() {
+            try {
+                const res = await fetch('http://localhost:8000/api/diagnostics', { signal: AbortSignal.timeout(3000) });
+                if (!res.ok) return;
+                const d = await res.json();
+                updateDiagPanel(d);
+            } catch (e) { /* backend not running */ }
+        }
+
+        function updateDiagPanel(d) {
+            const rpm = d.requests_per_minute || 0;
+            const limit = d.rpm_limit || 12;
+            const pct = Math.min(100, (rpm / limit) * 100);
+            const stats = d.token_stats || {};
+
+            const safeSet = (id, val, cls) => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.textContent = val;
+                if (cls) { el.className = 'diag-val ' + cls; }
+            };
+
+            safeSet('diag-key', d.key === 'backup' ? '🔑 backup' : 'primary', d.key === 'backup' ? 'warn' : '');
+            safeSet('diag-rpm', `${rpm} / ${limit}`, rpm >= limit * 0.8 ? 'warn' : '');
+            safeSet('diag-cache', stats.cache_hits || 0, '');
+            safeSet('diag-total', stats.total_requests || 0, '');
+            safeSet('diag-fail', stats.failures || 0, (stats.failures || 0) > 2 ? 'danger' : '');
+            safeSet('diag-csize', d.cache_size || 0, '');
+
+            const fill = document.getElementById('diag-rpm-fill');
+            if (fill) {
+                fill.style.width = pct + '%';
+                fill.className = 'rpm-fill' + (pct > 80 ? ' danger' : '');
+            }
+
+            // Update nav health dot
+            const dot = document.getElementById('health-dot');
+            const navStatus = document.getElementById('nav-status');
+            if (dot) {
+                if (d.key === 'backup') {
+                    dot.className = 'warn';
+                    if (navStatus) navStatus.textContent = 'Backup Key Active · Gemini Flash';
+                } else if (pct > 80) {
+                    dot.className = 'warn';
+                    if (navStatus) navStatus.textContent = 'Rate Limit Near · Throttling';
+                } else {
+                    dot.className = '';
+                    if (navStatus) navStatus.textContent = 'Gemini 2.5 Flash · Optimal';
+                }
+            }
+        }
+
+        // Start polling once on page load
+        pollDiagnostics();
+        setInterval(pollDiagnostics, 8000);
+
+        // ══════════════════════════════════════════════════════════
+        //  TYPING INDICATOR
+        // ══════════════════════════════════════════════════════════
+        let typingEl = null;
+        function showTyping() {
+            const feed = document.getElementById('debate-feed');
+            typingEl = document.createElement('div');
+            typingEl.className = 'typing-indicator';
+            typingEl.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+            feed.appendChild(typingEl);
+            scrollFeed();
+        }
+        function hideTyping() {
+            if (typingEl) { typingEl.remove(); typingEl = null; }
+        }
+
+        // ══════════════════════════════════════════════════════════
+        //  MAIN ANALYSIS FUNCTION
+        // ══════════════════════════════════════════════════════════
+        function buildMatchState() {
+            const bowlers = document.getElementById('f-bowlers').value
+                .split(',').map(s => s.trim()).filter(Boolean);
+            const strikerStats = document.getElementById('f-striker-stats').value;
+            const match = strikerStats.match(/(\d+)\((\d+)\)/) || ['', '0', '0'];
+
+            return {
+                batting_team: document.getElementById('f-batting').value,
+                bowling_team: document.getElementById('f-bowling').value,
+                innings: parseInt(document.getElementById('f-innings').value),
+                runs: parseInt(document.getElementById('f-runs').value),
+                wickets: parseInt(document.getElementById('f-wickets').value),
+                overs_completed: parseFloat(document.getElementById('f-overs').value),
+                target: parseInt(document.getElementById('f-target').value) || null,
+                striker: document.getElementById('f-striker').value,
+                striker_runs: parseInt(match[1]),
+                striker_balls: parseInt(match[2]),
+                non_striker: document.getElementById('f-nonstriker').value,
+                current_bowler: document.getElementById('f-bowler').value,
+                available_bowlers: bowlers,
+                venue: document.getElementById('f-venue').value,
+                pitch_type: document.getElementById('f-pitch').value,
+                dew_factor: document.getElementById('f-dew').value,
+                time_of_day: document.getElementById('f-time').value,
+                impact_player_available: !!document.getElementById('f-impact').value,
+                impact_player_name: document.getElementById('f-impact').value,
+                captain_mode: currentMode,
+            };
+        }
+
+        // ══════════════════════════════════════════════════════════
+        //  DEBOUNCE GUARD
+        // ══════════════════════════════════════════════════════════
+        let _analysisInProgress = false;
+        let _lastAnalysisTs = 0;
+        const _DEBOUNCE_MS = 3000;
+
+        async function startAnalysis() {
+            // Debounce protection
+            const now = Date.now();
+            if (_analysisInProgress) return;
+            if (now - _lastAnalysisTs < _DEBOUNCE_MS) {
+                showCinematicAlert('warning');
+                return;
+            }
+            _analysisInProgress = true;
+            _lastAnalysisTs = now;
+
+            const btn = document.getElementById('analyze-btn');
+            btn.disabled = true;
+            btn.textContent = '⏳ WAR ROOM ACTIVE — ANALYZING...';
+
+            // Clear debate feed
+            document.getElementById('debate-feed').innerHTML = '<div class="debate-empty" id="debate-empty"><div class="debate-empty-icon">⚡</div><div class="debate-empty-text">Agents mobilizing… Gemini war room is live.</div></div>';
+
+            // Hide analytics
+            document.getElementById('analytics-section').classList.add('hidden');
+
+            // Reset stage tracker
+            for (let i = 1; i <= 6; i++) {
+                const el = document.getElementById(`stage-${i}`);
+                const st = document.getElementById(`stage-${i}-status`);
+                if (el) { el.classList.remove('active', 'done'); }
+                if (st) st.textContent = 'Waiting';
+            }
+            deactivatePills();
+
+            // Reset metrics
+            document.getElementById('win-prob-num').textContent = '—';
+            document.getElementById('conf-val').textContent = '—';
+            document.getElementById('conf-fill').style.width = '0%';
+            document.getElementById('momentum-badge').classList.add('hidden');
+            document.getElementById('risk-display').textContent = '';
+            const circle = document.getElementById('prob-circle');
+            circle.style.strokeDashoffset = 314;
+
+            const matchState = buildMatchState();
+
+            // Poll diagnostics more frequently during analysis
+            if (_diagInterval) clearInterval(_diagInterval);
+            _diagInterval = setInterval(pollDiagnostics, 3000);
+
+            try {
+                showTyping();
+
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 120000); // 2 min timeout
+
+                const response = await fetch('http://localhost:8000/api/analyze', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ match_state: matchState }),
+                    signal: controller.signal,
+                });
+
+                clearTimeout(timeoutId);
+
+                if (!response.ok) {
+                    // Never expose raw server errors
+                    showCinematicAlert('recal');
+                    hideTyping();
+                    appendMessage({
+                        agent: 'system',
+                        type: 'system',
+                        message: '🔄 Tactical engine recalibrating… switching to fallback mode.',
+                    });
+                    _analysisInProgress = false;
+                    if (_diagInterval) { clearInterval(_diagInterval); _diagInterval = null; }
+                    btn.disabled = false;
+                    btn.textContent = '⚡ ACTIVATE WAR ROOM — ANALYZE MATCH';
+                    return;
+                }
+
+                hideTyping();
+
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = '';
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split('\n');
+                    buffer = lines.pop();
+
+                    for (const line of lines) {
+                        const trimmed = line.trim();
+                        if (!trimmed.startsWith('data:')) continue;
+                        const jsonStr = trimmed.slice(5).trim();
+                        if (!jsonStr) continue;
+
+                        try {
+                            const data = JSON.parse(jsonStr);
+                            hideTyping();
+
+                            // Handle health events silently (update panel only)
+                            if (data.type === 'health') {
+                                updateDiagPanel(data.data || {});
+                                continue;
+                            }
+
+                            // Show cinematic alert for fallback/offline agent messages
+                            if (data.message && (
+                                data.message.includes('offline') ||
+                                data.message.includes('recalibrating') ||
+                                data.message.includes('fallback')
+                            )) {
+                                showCinematicAlert('recal');
+                            }
+
+                            appendMessage(data);
+                            if (data.type !== 'complete') showTyping();
+                            if (data.type === 'complete') {
+                                hideTyping();
+                                pollDiagnostics(); // final health update
+                            }
+                        } catch (e) {
+                            console.warn('SSE parse error:', e, jsonStr.slice(0, 80));
+                        }
+                    }
+                }
+
+                hideTyping();
+                btn.disabled = false;
+                btn.textContent = '⚡ ANALYZE AGAIN';
+
+            } catch (err) {
+                hideTyping();
+                console.error('[Analysis Error]', err.name, err.message);
+
+                // Cinematic — never raw errors
+                showCinematicAlert('recal');
+                appendMessage({
+                    agent: 'system',
+                    type: 'system',
+                    message: '🛰️ War room connection lost. Verify backend is online on port 8000.',
+                });
+
+                btn.disabled = false;
+                btn.textContent = '⚡ ACTIVATE WAR ROOM — RETRY';
+            } finally {
+                _analysisInProgress = false;
+                if (_diagInterval) { clearInterval(_diagInterval); _diagInterval = null; }
+                // Resume normal polling
+                setInterval(pollDiagnostics, 8000);
+            }
+        }
+
+        // ══════════════════════════════════════════════════════════
+        //  INIT
+        // ══════════════════════════════════════════════════════════
+        updateScoreboard();
+        // Preload voices
+        if ('speechSynthesis' in window) speechSynthesis.getVoices();
+
+        // ══════════════════════════════════════════════════════════
+        //  AUDIO CONTROLLER
+        // ══════════════════════════════════════════════════════════
+        const audioController = {
+            audio: new Audio('ipl_sms.mp3'),
+            played: false,
+            targetVolume: 0.35,
+
+            init() {
+                this.audio.loop = false;
+                this.audio.volume = 0;
+
+                const playPromise = this.audio.play();
+                if (playPromise !== undefined) {
+                    playPromise.then(() => {
+                        this.handlePlaySuccess();
+                    }).catch(() => {
+                        this.waitForInteraction();
+                    });
+                }
+            },
+
+            handlePlaySuccess() {
+                if (this.played) return;
+                this.played = true;
+
+                let currentVolume = 0;
+                const fadeInterval = setInterval(() => {
+                    if (currentVolume < this.targetVolume) {
+                        currentVolume = Math.min(this.targetVolume, currentVolume + 0.05);
+                        this.audio.volume = currentVolume;
+                    } else {
+                        clearInterval(fadeInterval);
+                    }
+                }, 200);
+
+                const statusBadge = document.getElementById('audio-status');
+                if (statusBadge) {
+                    statusBadge.classList.remove('hidden');
+                }
+
+                this.audio.addEventListener('ended', () => {
+                    if (statusBadge) {
+                        statusBadge.classList.add('fade-out');
+                        setTimeout(() => statusBadge.classList.add('hidden'), 1000);
+                    }
+                }, { once: true });
+
+                this.removeInteractionListeners();
+            },
+
+            waitForInteraction() {
+                this.interactionHandler = () => {
+                    if (!this.played) {
+                        this.audio.play().then(() => {
+                            this.handlePlaySuccess();
+                        }).catch(e => console.warn('Audio fallback failed', e));
+                    }
+                };
+
+                document.addEventListener('click', this.interactionHandler, { once: true });
+                document.addEventListener('keydown', this.interactionHandler, { once: true });
+            },
+
+            removeInteractionListeners() {
+                if (this.interactionHandler) {
+                    document.removeEventListener('click', this.interactionHandler);
+                    document.removeEventListener('keydown', this.interactionHandler);
+                }
+            }
+        };
+
+        window.addEventListener('load', () => {
+            audioController.init();
+        });
+    </script>
+</body>
+
+</html>
